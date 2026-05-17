@@ -46,6 +46,20 @@ class ExamController {
     }
   }
 
+  async getForTaking(req, res, next) {
+    try {
+      const exam = await examService.getExamForTaking(req.params.id);
+      res.status(200).json({
+        success: true,
+        data: exam,
+        message: 'Exam retrieved for taking',
+        timestamp: new Date().toISOString()
+      });
+    } catch (err) {
+      next(err);
+    }
+  }
+
   async update(req, res, next) {
     try {
       const exam = await examService.updateExam(req.params.id, req.body);

@@ -6,36 +6,13 @@ services:
     container_name: exam-service
     ports: 
       - "8085:8085"
-    env_file: .env
-    depends_on:
-      exam-db:
-        condition: service_healthy
+    environment:
+      DATABASE_URL: ${DATABASE_URL}
+      APP_PORT: ${APP_PORT:-8085}
+      JWT_SECRET: ${JWT_SECRET}
     networks: 
       - studyconnect-network
     restart: unless-stopped
-
-  exam-db:
-    image: postgres:16-alpine
-    container_name: exam-db
-    environment:
-      POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: postgres
-      POSTGRES_DB: exam_db
-    volumes:
-      - exam-db-data:/var/lib/postgresql/data
-      - ./migrations/001_init.sql:/docker-entrypoint-initdb.d/001_init.sql
-    ports: 
-      - "5434:5432"
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 5s
-      timeout: 5s
-      retries: 5
-    networks: 
-      - studyconnect-network
-
-volumes:
-  exam-db-data:
 
 networks:
   studyconnect-network:

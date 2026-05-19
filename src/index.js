@@ -20,34 +20,44 @@ app.use('/api/exams', examRoutes);
 
 app.use(errorHandler);
 
-const PORT = process.env.APP_PORT || 8085;
+let server;
 
-const server = app.listen(PORT, () => {
-  console.log(`ExamService listening on port ${PORT}`);
-});
+const startServer = async () => {
+  await db.runMigrations();
 
-// Graceful shutdown
-const shutdown = () => {
-  console.log('Received kill signal, shutting down gracefully');
-  server.close(async () => {
-    console.log('Closed out remaining connections');
-    try {
-      await db.pool.end();
-      console.log('Database pool closed');
-      process.exit(0);
-    } catch (err) {
-      console.error('Error closing database pool', err);
-      process.exit(1);
-    }
+  const PORT = process.env.APP_PORT || 8085;
+  server = app.listen(PORT, () => {
+    console.log(`ExamService listening on port ${PORT}`);
   });
 
-  setTimeout(() => {
-    console.error('Could not close connections in time, forcefully shutting down');
-    process.exit(1);
-  }, 10000);
+  // Graceful shutdown
+  const shutdown = () => {
+    console.log('Received kill signal, shutting down gracefully');
+    server.close(async () => {
+      console.log('Closed out remaining connections');
+      try {
+        await db.pool.end();
+        console.log('Database pool closed');
+        process.exit(0);
+      } catch (err) {
+        console.error('Error closing database pool', err);
+        process.exit(1);
+      }
+    });
+
+    setTimeout(() => {
+      console.error('Could not close connections in time, forcefully shutting down');
+      process.exit(1);
+    }, 10000);
+  };
+
+  process.on('SIGTERM', shutdown);
+  process.on('SIGINT', shutdown);
 };
 
-process.on('SIGTERM', shutdown);
-process.on('SIGINT', shutdown);
+startServer().catch(err => {
+  console.error('Failed to start server:', err);
+  process.exit(1);
+});
 
-module.exports = { app, server };
+module.exports = { app, get server() { return server; } };

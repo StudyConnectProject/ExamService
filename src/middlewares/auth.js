@@ -1,5 +1,7 @@
 const jwt = require('jsonwebtoken');
 
+const JWT_SECRET = process.env.JWT_SECRET || 'mySecretKeyForJWTTokenGenerationAndValidationPurposeOnly12345';
+
 const auth = (req, res, next) => {
   const authHeader = req.headers['authorization'];
   if (!authHeader) {
@@ -22,7 +24,7 @@ const auth = (req, res, next) => {
   }
 
   try {
-    const decoded = jwt.verify(token, process.env.JWT_SECRET);
+    const decoded = jwt.verify(token, JWT_SECRET);
     req.user = decoded;
     next();
   } catch (error) {
